@@ -657,7 +657,7 @@ services:
 
   krakend:
     profiles: ["dev"]
-    image: krakend:latest@sha256:bd392b692271209927da6c62f1b42d7f8f7bd0cd60b00d97c93bb5b8d42b4999
+    image: krakend:latest@sha256:b5a5509f456e63672a58e315ee6e5ed4e7f4bfa87f07eb8561ee9ee2be9c116b
     # Without a restart policy the gateway, and with it every /api route,
     # stayed down after a host reboot, a Docker daemon restart or a crash.
     restart: unless-stopped
