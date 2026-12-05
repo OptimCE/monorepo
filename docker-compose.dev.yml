@@ -180,16 +180,18 @@ services:
         "--proxy-headers=xforwarded",
         "--http-relative-path=/keycloak",
       ]
+    # KEYCLOAK_ADMIN(_PASSWORD), KEYCLOAK_IMPORT and KC_HOSTNAME_PORT were
+    # dropped with the 26.8.2 upgrade: the first two are only a deprecated
+    # fallback for KC_BOOTSTRAP_ADMIN_*, nothing reads KEYCLOAK_IMPORT
+    # (--import-realm reads the whole data/import directory), and the port is a
+    # hostname-v1 option removed in 26.0. The issuer is unchanged:
+    # http://localhost:8087/keycloak/realms/optimce-realm, which KrakenD pins.
     environment:
-      - KEYCLOAK_ADMIN=admin
-      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD}
-      - KEYCLOAK_IMPORT=/opt/keycloak/data/import/realm-config.json
       - KC_DB=postgres
       - KC_DB_URL=jdbc:postgresql://keycloak-db:5432/keycloak
       - KC_DB_USERNAME=postgres
       - KC_DB_PASSWORD=${KEYCLOAK_DB_PASSWORD}
       - KC_HOSTNAME=${KEYCLOAK_HOSTNAME}
-      - KC_HOSTNAME_PORT=8087
       - KC_HTTP_ENABLED=true
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=${KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD}
@@ -205,6 +207,36 @@ services:
         condition: service_completed_successfully
     volumes:
       - ./keycloak/realm/dev-config.json:/opt/keycloak/data/import/realm-config.json
+
+  # One-shot that applies to the RUNNING realm what --import-realm cannot (it
+  # skips a realm that already exists): the kc-admin-api scope crm-backend's
+  # service account needs since 26.8.2, and the optional Google / Microsoft /
+  # Facebook login providers, read from AUTH_IDP_* variables. See
+  # keycloak/realm-sync/sync-realm.sh.
+  #
+  # Its own profile, so `up` never starts it: docker-stack.sh runs it with
+  # `run --rm` after the dev profile is up, and `docker-stack.sh sync-realm`
+  # re-applies edited credentials without a restart. No depends_on: keycloak
+  # lives in the `dev` profile, and the script waits for Keycloak itself.
+  #
+  # Social login secrets belong in .env.dev.local (gitignored, optional; see
+  # .env.dev.local.example), never in .env.dev, which is committed. Values in
+  # the local file win.
+  keycloak-realm-sync:
+    profiles: ["realm-sync"]
+    # Same digest as the final stage of keycloak/Dockerfile: bump both together.
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    entrypoint: ["/bin/bash", "/sync/sync-realm.sh"]
+    env_file:
+      - path: .env.dev
+        required: true
+      - path: .env.dev.local
+        required: false
+    volumes:
+      - ./keycloak/realm-sync:/sync:ro
+    networks:
+      - backend
+    restart: "no"
 
   minio:
     profiles: ["dev"]

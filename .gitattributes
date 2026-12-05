@@ -26,3 +26,7 @@ minio/**           text eol=lf
 
 # Mounted into the NATS container.
 nats/**            text eol=lf
+
+# Run by bash inside the Keycloak image (keycloak-realm-sync): a CRLF script
+# dies on `$'\r': command not found`.
+keycloak/realm-sync/** text eol=lf

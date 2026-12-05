@@ -8,20 +8,12 @@ COPY optimce-keycloak-theme/package.json optimce-keycloak-theme/package-lock.jso
 RUN npm install
 
 COPY optimce-keycloak-theme/ .
-RUN npm run build-keycloak-theme
-
-# Extract, rename and repackage theme
-FROM ubuntu:jammy AS theme-extractor
-RUN apt-get update -qq && apt-get install -y -qq unzip zip && rm -rf /var/lib/apt/lists/*
-WORKDIR /src
-COPY --from=theme-builder /app/dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar .
-RUN mkdir -p /theme-fix /dist && \
-    cd /theme-fix && \
-    unzip -o /src/keycloak-theme-for-kc-all-other-versions.jar && \
-    mv theme/keycloakify-starter theme/optimce && \
-    echo '{"themes":[{"name":"optimce","types":["login"]}]}' > META-INF/keycloak-themes.json && \
-    zip -r /dist/keycloak-theme-for-kc-all-other-versions.jar META-INF theme && \
-    cd / && rm -rf /theme-fix /src
+# The jar is natively the `optimce` login theme (themeName in vite.config.ts):
+# no rename/repackage stage any more. Fail the build if that ever regresses,
+# since the realm's loginTheme would then silently fall back to the default.
+RUN npm run build-keycloak-theme && \
+    jar tf dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar \
+        | grep -qx 'theme/optimce/login/theme.properties'
 
 # Build kc-groupid-mapper
 FROM maven:3.9.6-eclipse-temurin-17 AS builder
@@ -33,9 +25,11 @@ RUN mvn -B -q -e -DskipTests dependency:go-offline
 COPY kc-groupid-mapper/src ./src
 RUN mvn -B -q -DskipTests package
 
-# Final stage
-FROM quay.io/keycloak/keycloak:26.5.5@sha256:a7b0cb7a43a1235a61872883414d3f1d9a3ceac9df6e5907bd12202778a6265c
+# Final stage. The same digest pins keycloak-realm-sync in docker-compose.dev.yml:
+# bump both together. 26.8.2 is the first image with the patched JDK 21.0.13.1
+# (CVE-2026-114938, "Java4Shell").
+FROM quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
 WORKDIR /opt/keycloak
-COPY --from=theme-extractor /dist/keycloak-theme-for-kc-all-other-versions.jar /opt/keycloak/providers/
+COPY --from=theme-builder /app/dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar /opt/keycloak/providers/
 COPY --from=builder /app/target/kc-groupid-mapper-*.jar /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build

@@ -1,6 +1,7 @@
 {
   "id": "5943347c-fc15-4281-b51a-a678f117efe8",
   "realm": "optimce-realm",
+  "displayName": "OptimCE",
   "enabled": true,
   "loginTheme": "optimce",
   "internationalizationEnabled": true,

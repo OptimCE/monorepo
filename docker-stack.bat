@@ -26,6 +26,7 @@ if /i "%COMMAND%"=="start"   goto :parse_start
 if /i "%COMMAND%"=="restart" goto :parse_start
 if /i "%COMMAND%"=="stop"    goto :parse_stop
 if /i "%COMMAND%"=="verify"  goto :run_verify
+if /i "%COMMAND%"=="sync-realm" goto :run_sync_realm
 
 echo Unknown command: %COMMAND%
 call :usage
@@ -95,6 +96,8 @@ echo Commands:
 echo     start      Run init profile (build theme), then start dev profile
 echo     stop       Stop and remove init/dev profiles
 echo     restart    Stop then start (does not pull images by default)
+echo     sync-realm Apply the kc-admin-api scope and the social login providers
+echo                (AUTH_IDP_* in .env.dev.local) to the running realm
 echo     verify     Prove the database isolation and the CRM grants (see postgres\)
 echo     help       Show this help message
 echo.
@@ -195,7 +198,30 @@ if "%BUILD_IMAGES%"=="true" (
 ) else (
     %DOCKER_COMPOSE_CMD% -f "%COMPOSE_FILE%" --profile dev --env-file "%ENV_FILE%" up -d --remove-orphans || exit /b 1
 )
+call :sync_realm
+exit /b %errorlevel%
+
+rem ===================================================================
+rem After `up`, never before: --import-realm creates the realm on a fresh
+rem keycloak-db and skips it otherwise, so only a running Keycloak can be
+rem reconciled (the script waits up to 180 s for it). A failure is loud on
+rem purpose: without the kc-admin-api scope every community creation in
+rem crm-backend fails with a 401 from Keycloak's admin API.
+:sync_realm
+echo Syncing the Keycloak realm (admin API scope, social login providers)...
+%DOCKER_COMPOSE_CMD% -f "%COMPOSE_FILE%" --profile realm-sync --env-file "%ENV_FILE%" run --rm -T keycloak-realm-sync
+if errorlevel 1 (
+    echo.
+    echo Realm sync FAILED ^(see above^). Fix it, then: docker-stack.bat sync-realm
+    exit /b 1
+)
 exit /b 0
+
+:run_sync_realm
+call :check_docker_service
+if errorlevel 1 exit /b 1
+call :sync_realm
+exit /b %errorlevel%
 
 :start_single_service
 if "%PULL_IMAGES%"=="true" (
@@ -206,6 +232,10 @@ if "%BUILD_IMAGES%"=="true" (
     %DOCKER_COMPOSE_CMD% -f "%COMPOSE_FILE%" --profile dev --env-file "%ENV_FILE%" up -d --build --remove-orphans "%TARGET_SERVICE%" || exit /b 1
 ) else (
     %DOCKER_COMPOSE_CMD% -f "%COMPOSE_FILE%" --profile dev --env-file "%ENV_FILE%" up -d --remove-orphans "%TARGET_SERVICE%" || exit /b 1
+)
+if /i "%TARGET_SERVICE%"=="keycloak" (
+    call :sync_realm
+    exit /b !errorlevel!
 )
 exit /b 0
 
