@@ -155,10 +155,72 @@ passe :
 
 ```bash
 # Modifier les mots de passe dans .env.dev
-DB_PASSWORD=changeme_db_password
+CRM_DB_PASSWORD=changeme_db_password
 KEYCLOAK_DB_PASSWORD=changeme_keycloak_db_password
-KEYCLOAK_ADMIN_PASSWORD=changeme_keycloak_admin_password
+KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD=admin
 ```
+
+`.env.dev` est versionné : n'y placez jamais un vrai secret. Les valeurs qui
+vous sont propres (les identifiants de connexion sociale ci-dessous) vont dans
+`.env.dev.local`, ignoré par git.
+
+### Connexion sociale (facultative)
+
+La page de connexion peut proposer **Google**, **Microsoft** et **Facebook** à
+côté du formulaire e-mail et mot de passe. Chaque fournisseur reste désactivé
+tant que vous ne lui donnez pas d'identifiants, et la page n'affiche que les
+fournisseurs configurés.
+
+1. Créez une application OAuth chez le fournisseur et enregistrez cette URI de
+   redirection :
+
+   ```text
+   http://localhost:8087/keycloak/realms/optimce-realm/broker/<alias>/endpoint
+   ```
+
+   avec `<alias>` = `google`, `microsoft` ou `facebook`.
+   - Google accepte les URI de redirection `http://localhost`.
+   - Microsoft : le tenant par défaut `common` (comptes personnels et
+     professionnels) exige une application ouverte à tout annuaire et aux
+     comptes personnels ; une application mono-tenant demande
+     `AUTH_IDP_MICROSOFT_TENANT_ID`.
+   - Facebook n'accepte `http://localhost` que tant que l'application est en
+     mode Développement.
+2. Copiez le modèle et renseignez l'identifiant client et le secret de chaque
+   fournisseur voulu :
+
+   ```bash
+   cp .env.dev.local.example .env.dev.local
+   ```
+
+3. Appliquez-le au realm en cours d'exécution (sans redémarrage) :
+
+   ```bash
+   ./docker-stack.sh sync-realm
+   ```
+
+Vider les deux valeurs d'un fournisseur puis relancer `sync-realm` le coupe :
+le fournisseur est désactivé, pas supprimé, et les comptes déjà liés sont
+conservés. Ne renseigner qu'une des deux valeurs fait échouer la
+synchronisation, qui nomme la variable manquante.
+
+Une connexion sociale dont l'e-mail correspond à un compte existant n'est pas
+fusionnée en silence : Keycloak demande à l'utilisateur de confirmer et de
+saisir le mot de passe de ce compte. Les adresses Google sont considérées comme
+vérifiées ; celles de Microsoft et de Facebook ne le sont pas.
+
+Signer un document et exporter ses données demandent une connexion récente.
+Pour un compte social, cette connexion repasse par le fournisseur :
+
+- Microsoft redemande son mot de passe à la signature d'un document (Keycloak
+  transmet `prompt=login`) ; pour l'export, un clic suffit tant que
+  l'utilisateur y est encore connecté.
+- Google affiche son sélecteur de compte : un clic tant que l'utilisateur y est
+  encore connecté. Google refuse `prompt=login` et ignore `max_age` : la
+  synchronisation fixe `select_account` sur le fournisseur Google, et chaque
+  connexion Google affiche ce sélecteur.
+- Facebook ne gère ni l'un ni l'autre : tant que l'utilisateur y est encore
+  connecté, un clic suffit.
 
 ### Initialisation de la base de données
 
@@ -191,7 +253,11 @@ Activez-le en tant qu'ADMIN depuis la page Services annexes, ou lancez
 `./scripts/verify-live-ingest.sh`, qui abonne Test Community et la laisse abonnée.
 
 Keycloak conserve sa **propre** instance (`keycloak-db`, port 8081) et initialise
-un realm de base à partir de `keycloak/dev-config.json`.
+un realm de base à partir de `keycloak/realm/dev-config.template.json` (rendu par
+`keycloak-config`). Un import ne touche jamais un realm qui existe déjà : les
+réglages dont un realm existant a aussi besoin sont appliqués par le one-shot
+`keycloak-realm-sync` après chaque démarrage (voir
+`keycloak/realm-sync/sync-realm.sh`).
 
 ⚠️ **Important** : les bases de données **ne sont pas persistantes**. Les
 données seront perdues à chaque redémarrage des conteneurs. Cette configuration
@@ -248,8 +314,15 @@ Commandes principales :
 ./docker-stack.sh start
 ./docker-stack.sh stop
 ./docker-stack.sh restart
+./docker-stack.sh sync-realm
 ./docker-stack.sh verify
 ```
+
+`sync-realm` réapplique les réglages du realm Keycloak qu'un import ne peut pas
+atteindre : le scope `kc-admin-api` dont le backend a besoin pour ses appels
+d'administration, les fournisseurs de connexion sociale de `.env.dev.local`, et
+le nom affiché du realm (OptimCE) s'il n'en a pas.
+`start` le lance de lui-même.
 
 `verify` prouve l'isolation des bases : qu'aucun service ne peut atteindre la base
 d'un autre, et que chaque écriture dans le CRM qui lui *est* accordée aboutit
@@ -262,6 +335,7 @@ Le flux exécute automatiquement :
 1. le profil `init` pour générer les configurations
 2. l'arrêt du profil `init`
 3. le démarrage du profil `dev` en mode détaché
+4. la synchronisation du realm Keycloak (`keycloak-realm-sync`)
 
 Avec `--skip-init`, le script saute les étapes `init` et démarre directement le
 profil `dev`.

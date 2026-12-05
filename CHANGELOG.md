@@ -7,3 +7,31 @@ and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- Keycloak 26.5.5 → **26.8.2** (`keycloak/Dockerfile`, digest-pinned): the
+  first image whose JDK fixes CVE-2026-114938 ("Java4Shell"). The dev realm
+  migrates in place at boot (rehearsed on a copy, then on dev: users,
+  credentials, groups, memberships, clients and signing keys unchanged).
+  Dropped the dead `KEYCLOAK_ADMIN*`, `KEYCLOAK_IMPORT` and `KC_HOSTNAME_PORT`;
+  the issuer KrakenD pins is unchanged.
+- Login theme v0.1.0 (Keycloakify 11.16.4, natively named `optimce`; the
+  Dockerfile's rename/re-zip stage is gone) and group mapper 1.0.1 (26.8.2 SPI,
+  unit tests).
+
+### Added
+
+- **`keycloak-realm-sync`** (profile `realm-sync`, run by `docker-stack start`
+  and by the new `docker-stack sync-realm`): applies to the running realm what
+  `--import-realm` cannot. It attaches the `kc-admin-api` default scope to
+  `optimce-backend` - required since 26.8.2, whose admin API refuses the
+  backend's token without it (community creation failed with 401) - and
+  creates, updates or disables the optional Google, Microsoft and Facebook
+  login providers from `AUTH_IDP_*`. It also gives the realm the display name
+  "OptimCE" when it has none: every login page was titled "Sign in to
+  optimce-realm" (the realm templates now set it too).
+- `.env.dev.local` (gitignored, template `.env.dev.local.example`): where a
+  developer puts social login credentials; never in the committed `.env.dev`.
+- Social login section in the four READMEs (provider setup, redirect URIs,
+  account linking, step-up behaviour per provider).

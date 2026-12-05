@@ -9,6 +9,10 @@ nginx/conf.d/default.conf
 # *-doc-gen one-shots. Everything authored by hand in this directory is .yaml.
 krakend/config/*.json
 
+# Local secrets for the dev stack (social login client ids and secrets). Only
+# the .example next to it is committed.
+.env.dev.local
+
 # Provider jars built locally: keycloak/Dockerfile builds its own.
 keycloak/providers/
 

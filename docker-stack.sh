@@ -16,6 +16,8 @@ Commands:
     start      Run init profile (build theme), then start dev profile
     stop       Stop and remove init/dev profiles
     restart    Stop then start (does not pull images by default)
+    sync-realm Apply the kc-admin-api scope and the social login providers
+               (AUTH_IDP_* in .env.dev.local) to the running realm
     verify     Prove the database isolation and the CRM grants (see postgres/)
     survey-ean Report every stored EAN that is not 18 digits (read-only)
     help       Show this help message
@@ -92,6 +94,9 @@ start_stack() {
         else
             compose -f "$COMPOSE_FILE" --profile dev --env-file "$ENV_FILE" up -d --remove-orphans "$TARGET_SERVICE"
         fi
+        if [ "$TARGET_SERVICE" = "keycloak" ]; then
+            sync_realm
+        fi
         return
     fi
 
@@ -140,6 +145,23 @@ start_stack() {
         compose -f "$COMPOSE_FILE" --profile dev --env-file "$ENV_FILE" up -d --build --remove-orphans
     else
         compose -f "$COMPOSE_FILE" --profile dev --env-file "$ENV_FILE" up -d --remove-orphans
+    fi
+
+    sync_realm
+}
+
+sync_realm() {
+    # After `up`, never before: --import-realm creates the realm on a fresh
+    # keycloak-db and skips it otherwise, so only a running Keycloak can be
+    # reconciled. The script waits up to 180 s for it. A failure is loud on
+    # purpose: without the kc-admin-api scope every community creation in
+    # crm-backend fails with a 401 from Keycloak's admin API.
+    echo "Syncing the Keycloak realm (admin API scope, social login providers)..."
+    if ! compose -f "$COMPOSE_FILE" --profile realm-sync --env-file "$ENV_FILE" \
+        run --rm -T keycloak-realm-sync; then
+        echo
+        echo "Realm sync FAILED (see above). Fix it, then: ./docker-stack.sh sync-realm"
+        exit 1
     fi
 }
 
@@ -265,6 +287,9 @@ main() {
             ;;
         survey-ean)
             survey_ean
+            ;;
+        sync-realm)
+            sync_realm
             ;;
         verify)
             verify_stack

@@ -152,10 +152,70 @@ juiste omgevingsvariabelen, in het bijzonder de wachtwoorden:
 
 ```bash
 # Wachtwoorden aanpassen in .env.dev
-DB_PASSWORD=changeme_db_password
+CRM_DB_PASSWORD=changeme_db_password
 KEYCLOAK_DB_PASSWORD=changeme_keycloak_db_password
-KEYCLOAK_ADMIN_PASSWORD=changeme_keycloak_admin_password
+KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD=admin
 ```
+
+`.env.dev` staat in git: zet er nooit een echt geheim in. Waarden die alleen van
+u zijn (de inloggegevens voor sociale login hieronder) horen in
+`.env.dev.local`, dat git negeert.
+
+### Sociale login (optioneel)
+
+De inlogpagina kan **Google**, **Microsoft** en **Facebook** aanbieden naast het
+formulier met e-mail en wachtwoord. Elke provider blijft uit tot u hem
+inloggegevens geeft, en de pagina toont alleen de geconfigureerde providers.
+
+1. Maak bij de provider een OAuth-applicatie aan en registreer deze
+   redirect-URI:
+
+   ```text
+   http://localhost:8087/keycloak/realms/optimce-realm/broker/<alias>/endpoint
+   ```
+
+   met `<alias>` = `google`, `microsoft` of `facebook`.
+   - Google aanvaardt `http://localhost` als redirect-URI.
+   - Microsoft: de standaardtenant `common` (persoonlijke en werkaccounts)
+     vereist een app die openstaat voor elke directory en voor persoonlijke
+     accounts; een single-tenant-app vraagt `AUTH_IDP_MICROSOFT_TENANT_ID`.
+   - Facebook aanvaardt `http://localhost` alleen zolang de app in
+     ontwikkelmodus staat.
+2. Kopieer het sjabloon en vul de client-id en het geheim in van elke gewenste
+   provider:
+
+   ```bash
+   cp .env.dev.local.example .env.dev.local
+   ```
+
+3. Pas het toe op de draaiende realm (zonder herstart):
+
+   ```bash
+   ./docker-stack.sh sync-realm
+   ```
+
+Beide waarden van een provider leegmaken en `sync-realm` opnieuw uitvoeren zet
+hem uit: de provider wordt uitgeschakeld, niet verwijderd, zodat accounts die er
+al aan gekoppeld zijn behouden blijven. Slechts één van de twee invullen laat de
+synchronisatie mislukken, met de naam van de ontbrekende variabele.
+
+Een sociale login waarvan het e-mailadres overeenkomt met een bestaand account
+wordt niet stilzwijgend samengevoegd: Keycloak vraagt de gebruiker te bevestigen
+en het wachtwoord van dat account in te voeren. Google-adressen gelden als
+geverifieerd; die van Microsoft en Facebook niet.
+
+Een document ondertekenen en gegevens exporteren vragen om een recente login.
+Voor een sociaal account loopt die login opnieuw via de provider:
+
+- Microsoft vraagt bij het ondertekenen opnieuw zijn wachtwoord (Keycloak geeft
+  `prompt=login` door); voor de export volstaat één klik zolang de gebruiker
+  daar nog aangemeld is.
+- Google toont zijn accountkiezer: één klik zolang de gebruiker daar nog
+  aangemeld is. Google weigert `prompt=login` en negeert `max_age`: de
+  synchronisatie zet `select_account` op de Google-provider, en elke
+  Google-login toont die kiezer.
+- Facebook ondersteunt geen van beide: zolang de gebruiker daar nog aangemeld
+  is, volstaat één klik.
 
 ### Database-initialisatie
 
@@ -189,7 +249,11 @@ Schakel het als ADMIN in via de pagina Annexdiensten, of voer
 geabonneerd laat.
 
 Keycloak houdt zijn **eigen** instantie (`keycloak-db`, poort 8081) en
-initialiseert een basisrealm uit `keycloak/dev-config.json`.
+initialiseert een basisrealm uit `keycloak/realm/dev-config.template.json`
+(gerenderd door `keycloak-config`). Een import raakt een bestaande realm nooit
+aan: de instellingen die ook een bestaande realm nodig heeft, worden na elke
+start toegepast door de one-shot `keycloak-realm-sync` (zie
+`keycloak/realm-sync/sync-realm.sh`).
 
 ⚠️ **Belangrijk**: de databases **zijn niet persistent**. De gegevens gaan
 verloren telkens wanneer de containers herstarten. Deze configuratie is
@@ -245,8 +309,15 @@ Belangrijkste commando's:
 ./docker-stack.sh start
 ./docker-stack.sh stop
 ./docker-stack.sh restart
+./docker-stack.sh sync-realm
 ./docker-stack.sh verify
 ```
+
+`sync-realm` past opnieuw de Keycloak-realminstellingen toe die een import niet
+kan bereiken: de scope `kc-admin-api` die de backend nodig heeft voor zijn
+beheeraanroepen, de providers voor sociale login uit `.env.dev.local`, en de
+weergavenaam van de realm (OptimCE) als die er nog geen heeft.
+`start` voert het zelf uit.
 
 `verify` bewijst de isolatie van de databases: dat geen enkele service de database van
 een andere kan bereiken, en dat elke schrijfactie in het CRM die hem *wel* is
@@ -259,6 +330,7 @@ De flow voert automatisch uit:
 1. het profiel `init` om de configuraties te genereren
 2. het stoppen van het profiel `init`
 3. het starten van het profiel `dev` in detached modus
+4. de synchronisatie van de Keycloak-realm (`keycloak-realm-sync`)
 
 Met `--skip-init` slaat het script de `init`-stappen over en start het direct
 het profiel `dev`.
