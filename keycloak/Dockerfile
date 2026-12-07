@@ -28,7 +28,7 @@ RUN mvn -B -q -DskipTests package
 # Final stage. The same digest pins keycloak-realm-sync in docker-compose.dev.yml:
 # bump both together. 26.8.2 is the first image with the patched JDK 21.0.13.1
 # (CVE-2026-114938, "Java4Shell").
-FROM quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+FROM quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
 WORKDIR /opt/keycloak
 COPY --from=theme-builder /app/dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar /opt/keycloak/providers/
 COPY --from=builder /app/target/kc-groupid-mapper-*.jar /opt/keycloak/providers/
