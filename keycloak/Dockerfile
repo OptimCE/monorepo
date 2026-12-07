@@ -1,5 +1,5 @@
 # Build Keycloak theme
-FROM maven:3.9-eclipse-temurin-17 AS theme-builder
+FROM maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS theme-builder
 WORKDIR /app
 
 RUN apt-get update -qq && apt-get install -y -qq nodejs npm
@@ -16,7 +16,7 @@ RUN npm run build-keycloak-theme && \
         | grep -qx 'theme/optimce/login/theme.properties'
 
 # Build kc-groupid-mapper
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
+FROM maven:3.9.6-eclipse-temurin-17@sha256:29a1658b1f3078e07c2b17f7b519b45eb47f65d9628e887eac45a8c5c8f939d4 AS builder
 WORKDIR /app
 
 COPY kc-groupid-mapper/pom.xml .
