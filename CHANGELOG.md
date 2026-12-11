@@ -49,3 +49,8 @@ and this project adheres to
   developer puts social login credentials; never in the committed `.env.dev`.
 - Social login section in the four READMEs (provider setup, redirect URIs,
   account linking, step-up behaviour per provider).
+- nginx: a rate limit on password reset emails, the same as production's. Ten
+  `POST`s of Keycloak's "forgot password" form at once per client address, then
+  one a minute, answered 429 beyond. Nothing else under `/keycloak/` is limited.
+  In dev every client has the same address, so this is the whole stack's
+  allowance; restarting the reverse proxy resets it.
