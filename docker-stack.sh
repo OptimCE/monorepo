@@ -16,7 +16,7 @@ Commands:
     start      Run init profile (build theme), then start dev profile
     stop       Stop and remove init/dev profiles
     restart    Stop then start (does not pull images by default)
-    sync-realm Apply the kc-admin-api scope and the social login providers
+    sync-realm Apply the kc-admin-api scope, the social login providers and Keycloak's SMTP
                (AUTH_IDP_* in .env.dev.local) to the running realm
     verify     Prove the database isolation and the CRM grants (see postgres/)
     survey-ean Report every stored EAN that is not 18 digits (read-only)

@@ -96,7 +96,7 @@ echo Commands:
 echo     start      Run init profile (build theme), then start dev profile
 echo     stop       Stop and remove init/dev profiles
 echo     restart    Stop then start (does not pull images by default)
-echo     sync-realm Apply the kc-admin-api scope and the social login providers
+echo     sync-realm Apply the kc-admin-api scope, the social login providers and Keycloak's SMTP
 echo                (AUTH_IDP_* in .env.dev.local) to the running realm
 echo     verify     Prove the database isolation and the CRM grants (see postgres\)
 echo     help       Show this help message

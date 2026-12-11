@@ -7,7 +7,9 @@
   gitignored `realm/dev-config.json`; Keycloak imports it only when the realm does not exist yet.
 - `realm-sync/sync-realm.sh` - applies to the running realm what an import cannot reach: the `kc-admin-api`
   default scope on `optimce-backend` (since 26.8.2 the admin REST API refuses a token without it), and the
-  optional Google / Microsoft / Facebook providers from `AUTH_IDP_*` (see `../.env.dev.local.example`).
+  optional Google / Microsoft / Facebook providers from `AUTH_IDP_*` (see `../.env.dev.local.example`),
+  and Keycloak's own SMTP server with the "forgot password" switch, from `KEYCLOAK_SMTP_*`.
+  It also sets the realm's email theme to `optimce` when it has none.
   `docker-stack.sh start` runs it; `docker-stack.sh sync-realm` re-runs it alone.
 
 Broker callback to register with a social provider (dev):

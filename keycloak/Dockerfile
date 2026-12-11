@@ -8,12 +8,14 @@ COPY optimce-keycloak-theme/package.json optimce-keycloak-theme/package-lock.jso
 RUN npm install
 
 COPY optimce-keycloak-theme/ .
-# The jar is natively the `optimce` login theme (themeName in vite.config.ts):
-# no rename/repackage stage any more. Fail the build if that ever regresses,
-# since the realm's loginTheme would then silently fall back to the default.
+# The jar is natively the `optimce` login and email theme (themeName in
+# vite.config.ts): no rename/repackage stage any more. Fail the build if that
+# ever regresses, since the realm's loginTheme or emailTheme would then
+# silently fall back to the default.
 RUN npm run build-keycloak-theme && \
-    jar tf dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar \
-        | grep -qx 'theme/optimce/login/theme.properties'
+    jar tf dist_keycloak/keycloak-theme-for-kc-all-other-versions.jar > /tmp/jar.txt && \
+    grep -qx 'theme/optimce/login/theme.properties' /tmp/jar.txt && \
+    grep -qx 'theme/optimce/email/theme.properties' /tmp/jar.txt
 
 # Build kc-groupid-mapper
 FROM maven:3.9.6-eclipse-temurin-17 AS builder

@@ -4,6 +4,7 @@
   "displayName": "OptimCE",
   "enabled": true,
   "loginTheme": "optimce",
+  "emailTheme": "optimce",
   "internationalizationEnabled": true,
   "supportedLocales": ["en", "fr", "nl", "de"],
   "defaultLocale": "fr",

@@ -1655,7 +1655,8 @@ services:
       - EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-OptimCE}
       - EMAIL_REPLY_TO=${EMAIL_REPLY_TO:-}
       - EMAIL_MESSAGE_ID_DOMAIN=${EMAIL_MESSAGE_ID_DOMAIN:-optimce.be}
-      - APP_URL=${DOMAIN}
+      # With the port, unlike DOMAIN: the links and the logo of the emails.
+      - APP_URL=http://localhost:8087
       - SMTP_HOST=${SMTP_HOST:-mailpit}
       - SMTP_PORT=${SMTP_PORT:-1025}
       - SMTP_USERNAME=${SMTP_USERNAME:-}

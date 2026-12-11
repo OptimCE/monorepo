@@ -8,6 +8,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **"Forgot password" sends its email.** Keycloak had no SMTP server, so the
+  link showed and every reset failed. `keycloak-realm-sync` now writes one into
+  the realm from the new `KEYCLOAK_SMTP_*` (Mailpit in dev) and turns the
+  switch on with it; an empty `KEYCLOAK_SMTP_HOST` leaves the realm as it is.
+  With SMTP set, linking a social account to an existing one goes through an
+  emailed link instead of that account's password.
+- Keycloak's emails look like the app's: email theme `optimce` (theme v0.2.0),
+  set by `keycloak-realm-sync` on a realm that has none. Both families carry the
+  logo and OptimCE's green.
+- The links in the dev emails work: notification-dispatch's `APP_URL` now has
+  the port (`http://localhost:8087`).
+
 ### Changed
 
 - Keycloak 26.5.5 → **26.8.2** (`keycloak/Dockerfile`, digest-pinned): the

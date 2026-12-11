@@ -202,7 +202,8 @@ Synchronisierung fehl und nennt die fehlende Variable.
 
 Eine Social-Anmeldung, deren E-Mail zu einem bestehenden Konto passt, wird nicht
 stillschweigend zusammengeführt: Keycloak bittet den Benutzer um Bestätigung und
-um das Passwort dieses Kontos. Google-Adressen gelten als verifiziert, die von
+schickt dann einen Link an diese Adresse (ohne SMTP-Server fragt es nach dem
+Passwort dieses Kontos). Google-Adressen gelten als verifiziert, die von
 Microsoft und Facebook nicht.
 
 Das Unterzeichnen eines Dokuments und der Datenexport verlangen eine frische
@@ -319,7 +320,9 @@ Hauptbefehle:
 Import nicht erreicht: den Scope `kc-admin-api`, den das Backend für seine
 Verwaltungsaufrufe braucht, die Anbieter der Social-Anmeldung aus
 `.env.dev.local` und den Anzeigenamen des Realms (OptimCE), falls er noch
-keinen hat. `start` führt es selbst aus.
+keinen hat. `start` führt es selbst aus. Es gibt Keycloak auch den SMTP-Server
+für seine eigenen E-Mails („Passwort vergessen“) aus `KEYCLOAK_SMTP_*`: in der
+Entwicklung ist das Mailpit, zu lesen unter http://localhost:8007.
 
 `verify` belegt die Isolation der Datenbanken: dass kein Dienst die Datenbank eines
 anderen erreicht und dass jeder CRM-Schreibzugriff, der ihm *gewährt* ist, wirklich

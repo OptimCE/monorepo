@@ -195,8 +195,8 @@ kept. Setting only one of the pair makes the sync fail and name the missing
 variable.
 
 A social sign-in whose email matches an existing account does not merge
-silently: Keycloak asks the user to confirm and to enter that account's
-password. Google addresses are trusted as verified; Microsoft and Facebook
+silently: Keycloak asks the user to confirm, then to follow a link sent to that
+address (or, without an SMTP server, to enter that account's password). Google addresses are trusted as verified; Microsoft and Facebook
 addresses are not.
 
 Signing a document and exporting data ask for a fresh login. For a social
@@ -308,7 +308,9 @@ Main commands:
 `sync-realm` re-applies the Keycloak realm settings that a realm import cannot
 reach: the `kc-admin-api` scope the backend needs for its admin calls, the
 social login providers from `.env.dev.local`, and the realm's display name
-(OptimCE) when it has none. `start` runs it by itself.
+(OptimCE) when it has none. `start` runs it by itself. It also gives Keycloak
+the SMTP server its own emails ("forgot password") go through, from
+`KEYCLOAK_SMTP_*`: in dev that is Mailpit, read them at http://localhost:8007.
 
 `verify` proves the database isolation: that no service can reach another
 service's database, and that every CRM write it *is* granted actually lands. The

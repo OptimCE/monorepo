@@ -201,7 +201,8 @@ synchronisatie mislukken, met de naam van de ontbrekende variabele.
 
 Een sociale login waarvan het e-mailadres overeenkomt met een bestaand account
 wordt niet stilzwijgend samengevoegd: Keycloak vraagt de gebruiker te bevestigen
-en het wachtwoord van dat account in te voeren. Google-adressen gelden als
+en daarna een link te volgen die naar dat adres is gestuurd (of, zonder
+SMTP-server, het wachtwoord van dat account in te voeren). Google-adressen gelden als
 geverifieerd; die van Microsoft en Facebook niet.
 
 Een document ondertekenen en gegevens exporteren vragen om een recente login.
@@ -317,7 +318,9 @@ Belangrijkste commando's:
 kan bereiken: de scope `kc-admin-api` die de backend nodig heeft voor zijn
 beheeraanroepen, de providers voor sociale login uit `.env.dev.local`, en de
 weergavenaam van de realm (OptimCE) als die er nog geen heeft.
-`start` voert het zelf uit.
+`start` voert het zelf uit. Het geeft Keycloak ook de SMTP-server voor zijn
+eigen e-mails ("wachtwoord vergeten"), uit `KEYCLOAK_SMTP_*`: in dev is dat
+Mailpit, te lezen op http://localhost:8007.
 
 `verify` bewijst de isolatie van de databases: dat geen enkele service de database van
 een andere kan bereiken, en dat elke schrijfactie in het CRM die hem *wel* is
