@@ -722,7 +722,7 @@ services:
 
   reverse-proxy:
     profiles: ["dev"]
-    image: nginx:latest@sha256:7150b3a39203cb5bee612ff4a9d18774f8c7caf6399d6e8985e97e28eb751c18
+    image: nginx:latest@sha256:de707b1306d43065f013aa76e07e2730dc380dd813e45cfd4d36a3cd54fc195d
     # Without a restart policy the public entry point stayed down after a host
     # reboot, a Docker daemon restart or a crash. nginx resolves its upstreams
     # (crm-backend, krakend, keycloak, ...) at start: started before them, it
