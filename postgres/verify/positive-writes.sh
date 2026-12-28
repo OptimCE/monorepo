@@ -2,7 +2,7 @@
 # ===========================================================================
 # The script that matters most. Proves every granted CRM write actually LANDS.
 #
-# "We saw no 500s" is not evidence here. Two of the three CRM write paths
+# "We saw no 500s" is not evidence here. Two of the CRM write paths
 # swallow their own exception:
 #
 #   AuditLogService.log       — billing/core/audit_log/service.py:73
@@ -11,9 +11,7 @@
 # Both wrap the INSERT in a begin_nested() SAVEPOINT under a blanket
 # `except Exception: logger.exception(...)`. A missing grant therefore does NOT
 # raise: the business transaction commits, the API returns 200, and the audit
-# trail and every email disappear with only a log line to show for it. Only
-# allocation-key-generation's CRM write fails loudly
-# (allocation-key-generation/shared/crm_repository.py:11).
+# trail and every email disappear with only a log line to show for it.
 #
 # So the grants must be proved POSITIVELY, per role.
 #
@@ -94,6 +92,20 @@ ROLLBACK;
 SQL
 done
 
+echo '  ... and administrative_document_svc inserts an entry twice with one key: one'
+echo '  row (2026-12-24, ON CONFLICT reads the key, so it needs SELECT on it).'
+check administrative_document_svc 'administrative_document_svc -> audit_log (idempotency_key)' <<'SQL'
+BEGIN;
+INSERT INTO audit_log (action, source, entity_type, idempotency_key)
+VALUES ('verify.grant', 'verify', 'verify', 'verify:idempotency')
+ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING;
+INSERT INTO audit_log (action, source, entity_type, idempotency_key)
+VALUES ('verify.grant', 'verify', 'verify', 'verify:idempotency')
+ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING;
+SELECT 1 / (count(*) = 1)::int FROM audit_log WHERE idempotency_key = 'verify:idempotency';
+ROLLBACK;
+SQL
+
 # ---------------------------------------------------------------------------
 echo
 echo 'notification INSERT + notification_id_seq USAGE — the producers'
@@ -131,30 +143,6 @@ done
 
 # ---------------------------------------------------------------------------
 echo
-echo 'allocation_key -> iteration -> consumer cascade — allocation_key_svc'
-echo '  (one ORM flush inserts all three, so granting only allocation_key fails'
-echo '   on the children. This ALSO proves the GENERATED ALWAYS AS IDENTITY'
-echo '   assumption in 30-crm-grants.sql: no sequence grant was issued for these'
-echo '   three, and if that assumption were wrong this is where it breaks.'
-echo '   Needs at least one community row — it is the one check that can fail'
-echo '   for a seed reason rather than a grant reason.)'
-check allocation_key_svc 'allocation_key_svc -> allocation_key/iteration/consumer' <<'SQL'
-BEGIN;
-WITH c AS (SELECT id FROM community ORDER BY id LIMIT 1),
-     k AS (INSERT INTO allocation_key (name, description, id_community)
-           SELECT '_verify', '_verify', id FROM c
-           RETURNING id, id_community),
-     i AS (INSERT INTO iteration (number, energy_allocated_percentage, id_key, id_community)
-           SELECT 1, 100.0, id, id_community FROM k
-           RETURNING id, id_community)
-INSERT INTO consumer (name, energy_allocated_percentage, id_iteration, id_community)
-SELECT '_verify', 100.0, id, id_community FROM i;
-SELECT 1 / count(*)::int FROM consumer WHERE name = '_verify';
-ROLLBACK;
-SQL
-
-# ---------------------------------------------------------------------------
-echo
 echo 'notification-dispatch: the claim loop and the bounce record'
 echo '  (SELECT ... FOR UPDATE SKIP LOCKED requires the UPDATE privilege in its'
 echo '   own right — this is the exact shape of infra/outbound_repository.py:84.)'
@@ -187,9 +175,9 @@ check administrative_document_svc 'administrative_document_svc -> regulatory_lin
 BEGIN;
 WITH op AS (SELECT id, id_community FROM sharing_operation ORDER BY id LIMIT 1)
 INSERT INTO regulatory_link_status
-    (id_community, id_sharing_operation, subject_type, subject_ref, id_dossier_origin, regulatory_status, valid_from)
-SELECT id_community, id, 1, '000000000000000000', -1, 2, current_date FROM op
-ON CONFLICT (id_dossier_origin, subject_type, subject_ref)
+    (id_community, id_sharing_operation, subject_type, subject_ref, id_dossier_origin, episode_no, regulatory_status, valid_from)
+SELECT id_community, id, 1, '000000000000000000', -1, 1, 2, current_date FROM op
+ON CONFLICT (id_dossier_origin, subject_type, subject_ref, episode_no)
 DO UPDATE SET regulatory_status = EXCLUDED.regulatory_status, valid_from = EXCLUDED.valid_from,
               valid_to = EXCLUDED.valid_to, regulatory_ref = EXCLUDED.regulatory_ref;
 UPDATE regulatory_link_status SET regulatory_status = 5, valid_to = NULL, regulatory_ref = 'OPT--1'

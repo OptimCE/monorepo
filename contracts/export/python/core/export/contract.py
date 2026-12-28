@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-EXPORT_SCHEMA_VERSION = "1.0"
+EXPORT_SCHEMA_VERSION = "1.1"
 EXPORT_SCHEMA_MAJOR = 1
 
 EXPORTS_STREAM = "EXPORTS"

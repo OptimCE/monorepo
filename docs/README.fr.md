@@ -63,7 +63,7 @@ d'infrastructure propre à ce dépôt :
 | `minio/` | Le stockage de l'export des données : cycle de vie du bucket et droits des comptes |
 | `nats/` | Configuration du serveur NATS |
 | `crm-frontend-config/` | Configuration d'exécution du frontend (générée) |
-| `reference/` | Données de référence partagées (p. ex. `regulators.json`) |
+| `reference/` | Données de référence partagées (`regulators.json`, `key-rules.json`) |
 | `scripts/` | Vérifications de bout en bout contre la stack de développement en cours d'exécution, p. ex. `verify-live-ingest.sh` pour Live Data et `verify-export-contract.sh` pour l'export des données, et `check-export-parity.sh`, qui compare les copies du kit d'export |
 
 ## Architecture
@@ -205,8 +205,9 @@ conservés. Ne renseigner qu'une des deux valeurs fait échouer la
 synchronisation, qui nomme la variable manquante.
 
 Une connexion sociale dont l'e-mail correspond à un compte existant n'est pas
-fusionnée en silence : Keycloak demande à l'utilisateur de confirmer et de
-saisir le mot de passe de ce compte. Les adresses Google sont considérées comme
+fusionnée en silence : Keycloak demande à l'utilisateur de confirmer, puis de
+suivre un lien envoyé à cette adresse (ou, sans serveur SMTP, de saisir le mot
+de passe de ce compte). Les adresses Google sont considérées comme
 vérifiées ; celles de Microsoft et de Facebook ne le sont pas.
 
 Signer un document et exporter ses données demandent une connexion récente.
@@ -322,7 +323,9 @@ Commandes principales :
 atteindre : le scope `kc-admin-api` dont le backend a besoin pour ses appels
 d'administration, les fournisseurs de connexion sociale de `.env.dev.local`, et
 le nom affiché du realm (OptimCE) s'il n'en a pas.
-`start` le lance de lui-même.
+`start` le lance de lui-même. Il donne aussi à Keycloak le serveur SMTP de ses
+propres e-mails (« mot de passe oublié »), depuis `KEYCLOAK_SMTP_*` : en dev,
+c'est Mailpit, à lire sur http://localhost:8007.
 
 `verify` prouve l'isolation des bases : qu'aucun service ne peut atteindre la base
 d'un autre, et que chaque écriture dans le CRM qui lui *est* accordée aboutit

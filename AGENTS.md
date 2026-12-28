@@ -17,7 +17,7 @@ Use `docker-stack.sh` to manage the CRM stack:
 - `./docker-stack.sh start -s swagger-doc-gen` - Start only one service
 - `./docker-stack.sh stop -s krakend` - Stop only one service
 - `./docker-stack.sh restart -s keycloak` - Restart only one service
-- `./docker-stack.sh sync-realm` - Re-apply the realm settings an import cannot reach (kc-admin-api scope, social login providers)
+- `./docker-stack.sh sync-realm` - Re-apply the realm settings an import cannot reach (kc-admin-api scope, social login providers, SMTP + forgot password)
 
 ## Key Files
 
@@ -26,7 +26,7 @@ Use `docker-stack.sh` to manage the CRM stack:
 - `.env.dev.local` - Local, gitignored overrides read by `keycloak-realm-sync` (social login client ids and secrets); template `.env.dev.local.example`
 - `docker-stack.sh` - Wrapper script for docker-compose
 - `keycloak/realm/dev-config.template.json` - Keycloak realm source (dev); `keycloak-config` renders the gitignored `keycloak/realm/dev-config.json`, imported only when the realm does not exist yet
-- `keycloak/realm-sync/sync-realm.sh` - One-shot run after every start: attaches `kc-admin-api` to `optimce-backend` (Keycloak 26.8.2 refuses admin API tokens without it) creates/updates/disables the Google, Microsoft and Facebook providers from `AUTH_IDP_*`, and sets the realm display name "OptimCE" when empty
+- `keycloak/realm-sync/sync-realm.sh` - One-shot run after every start: attaches `kc-admin-api` to `optimce-backend` (Keycloak 26.8.2 refuses admin API tokens without it) creates/updates/disables the Google, Microsoft and Facebook providers from `AUTH_IDP_*`, sets the realm display name "OptimCE" when empty, and writes Keycloak's own SMTP server plus the "forgot password" switch from `KEYCLOAK_SMTP_*` (Mailpit in dev, Brevo's relay in production), and sets the email theme `optimce` when empty
 - `krakend/config/krakend.json` - KrakenD API gateway configuration
 - `nginx/conf.d/default.conf` - Reverse proxy configuration
 - `nginx/conf.d.proxy-common-header.conf` - Common configuration for service behind nginx
@@ -53,6 +53,7 @@ Custom Keycloak login theme built with Keycloakify, styled with CRM branding (gr
 - `keycloak/optimce-keycloak-theme/src/login/main.css` - Custom CRM styling
 - `keycloak/optimce-keycloak-theme/src/login/KcPage.tsx` - Page router (only `login.ftl` is custom; every other page is Keycloakify's default with our `Template`)
 - `keycloak/optimce-keycloak-theme/index.html` - HTML template with font imports
+- `keycloak/optimce-keycloak-theme/src/email/` - Keycloak's emails (FreeMarker), same layout as `notification-dispatch/templates/email/_layout.html`; read them in Mailpit (http://localhost:8007)
 
 **Testing the theme:**
 ```bash

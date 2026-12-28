@@ -1,0 +1,33 @@
+{
+  "BE-WAL-CWAPE": {
+    "reference": {
+      "document": "CD-23d27-CWaPE-0928",
+      "date": "2023-04-27",
+      "url": "https://www.cwape.be/sites/default/files/cwape-documents/2023.04.27-0928-Proposition%20cl%C3%A9s%20de%20r%C3%A9partition%20volumes%20partag%C3%A9s.pdf"
+    },
+    "max_iterations": 3,
+    "key_types": ["EGALITARIAN", "SPECIFIC", "PRORATA"],
+    "standard": {
+      "full_injection": true,
+      "full_fixed_total": true,
+      "same_specific_shares": true
+    },
+    "tolerance": { "total": 0.001, "share": 0.0002 },
+    "calculation": {
+      "prorata_base": "REMAINING",
+      "egalitarian_counts": "ALL_PARTICIPANTS"
+    },
+    "assumptions": [
+      {
+        "about": "calculation.prorata_base",
+        "status": "CONFIRMED",
+        "note": "Iterations 2 and 3 share pro rata to what each participant still has to cover. Section 4.2 of the reference document says so, with a worked example."
+      },
+      {
+        "about": "calculation.egalitarian_counts",
+        "status": "TO_CONFIRM",
+        "note": "An equal split at iterations 2 and 3 counts every participant, including those already covered. The reference document does not say: to be confirmed by the CWaPE."
+      }
+    ]
+  }
+}

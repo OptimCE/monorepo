@@ -32,6 +32,27 @@
 #      administrator already set is kept.
 #        KEYCLOAK_REALM_DISPLAY_NAME   (optional, default: OptimCE)
 #
+#   4. Keycloak's own email, and with it "forgot password". Keycloak sends its
+#      emails itself, over SMTP only: the transport of notification-dispatch
+#      (EMAIL_TRANSPORT, SMTP_*, BREVO_API_KEY) does not reach it.
+#
+#        KEYCLOAK_SMTP_HOST      empty -> email settings and the "forgot
+#                                password" switch are left as they are
+#                                set   -> both are written, the switch ON
+#        KEYCLOAK_SMTP_PORT      (default 587)
+#        KEYCLOAK_SMTP_USERNAME + KEYCLOAK_SMTP_PASSWORD   both required,
+#                                unless KEYCLOAK_SMTP_AUTH=false
+#        KEYCLOAK_SMTP_STARTTLS  (default true)
+#        KEYCLOAK_SMTP_SSL       (default false; implicit TLS, port 465)
+#        EMAIL_FROM_ADDRESS (required), EMAIL_FROM_NAME, EMAIL_REPLY_TO
+#                                the sender, shared with notification-dispatch
+#
+#      The switch follows SMTP on purpose: without a mail server the link shows
+#      and every reset fails when the email is sent.
+#
+#   5. The realm's email theme, when it has none: `optimce`, the same theme as
+#      the login pages. One set in the console is kept.
+#
 # It runs inside the Keycloak image itself (bash + kcadm.sh) and authenticates
 # as a MASTER realm administrator, not as the backend's service account: that
 # account is the very client that lacks the scope until step 1 has run.
@@ -178,6 +199,102 @@ ensure_display_name() {
 }
 
 # ---------------------------------------------------------------------------
+# Step 4 - Keycloak's SMTP server and the "forgot password" switch.
+# ---------------------------------------------------------------------------
+# flag <variable> <default>: prints true or false, fails on anything else.
+flag() {
+    local value
+    value="$(trim "${!1:-}")"
+    value="$(printf '%s' "${value:-$2}" | tr '[:upper:]' '[:lower:]')"
+    case "$value" in
+        true|false) printf '%s' "$value" ;;
+        *) return 1 ;;
+    esac
+}
+
+ensure_smtp() {
+    local label="email (SMTP)" host port user password from name reply_to
+    local auth starttls ssl body credentials="" problem=""
+
+    host="$(trim "${KEYCLOAK_SMTP_HOST:-}")"
+    if [ -z "$host" ]; then
+        SUMMARY+=("$(printf '%-18s : not configured (realm left as it is)' "$label")")
+        return 0
+    fi
+
+    port="$(trim "${KEYCLOAK_SMTP_PORT:-}")"
+    [ -n "$port" ] || port=587
+    user="$(trim "${KEYCLOAK_SMTP_USERNAME:-}")"
+    password="$(trim "${KEYCLOAK_SMTP_PASSWORD:-}")"
+    from="$(trim "${EMAIL_FROM_ADDRESS:-}")"
+    name="$(trim "${EMAIL_FROM_NAME:-}")"
+    reply_to="$(trim "${EMAIL_REPLY_TO:-}")"
+
+    auth="$(flag KEYCLOAK_SMTP_AUTH true)" || problem="KEYCLOAK_SMTP_AUTH must be true or false"
+    starttls="$(flag KEYCLOAK_SMTP_STARTTLS true)" || problem="KEYCLOAK_SMTP_STARTTLS must be true or false"
+    ssl="$(flag KEYCLOAK_SMTP_SSL false)" || problem="KEYCLOAK_SMTP_SSL must be true or false"
+    case "$port" in *[!0-9]*) problem="KEYCLOAK_SMTP_PORT is not a number" ;; esac
+    [ -n "$from" ] || problem="EMAIL_FROM_ADDRESS is empty"
+    if [ "$auth" = true ]; then
+        [ -n "$password" ] || problem="KEYCLOAK_SMTP_PASSWORD is empty"
+        [ -n "$user" ] || problem="KEYCLOAK_SMTP_USERNAME is empty"
+        # The two Brevo keys sit side by side in its console, and its relay
+        # refuses the API one: caught here, not at a user's first reset.
+        case "$password" in
+            xkeysib-*) problem="KEYCLOAK_SMTP_PASSWORD holds a Brevo API key (xkeysib-...): the relay needs an SMTP key" ;;
+        esac
+        credentials=", \"user\": $(json_string "$user"), \"password\": $(json_string "$password")"
+    fi
+
+    if [ -n "$problem" ]; then
+        err "email: KEYCLOAK_SMTP_HOST is set but ${problem} - email settings left unchanged."
+        SUMMARY+=("$(printf '%-18s : FAILED (%s)' "$label" "$problem")")
+        return 0
+    fi
+
+    body="$WORK/smtp.json"
+    (
+        umask 077
+        cat >"$body" <<EOF
+{
+  "resetPasswordAllowed": true,
+  "smtpServer": {
+    "host": $(json_string "$host"),
+    "port": "${port}",
+    "from": $(json_string "$from"),
+    "fromDisplayName": $(json_string "$name"),
+    "replyTo": $(json_string "$reply_to"),
+    "starttls": "${starttls}",
+    "ssl": "${ssl}",
+    "auth": "${auth}"${credentials}
+  }
+}
+EOF
+    )
+    # A partial body: Keycloak leaves every realm setting it does not name as
+    # it is. smtpServer itself is replaced as a whole.
+    kc update "realms/${REALM}" -f "$body"
+    rm -f "$body"
+    log "email goes through ${host}:${port} as ${from}; 'forgot password' is on."
+    SUMMARY+=("$(printf '%-18s : %s:%s, forgot password on' "$label" "$host" "$port")")
+}
+
+# ---------------------------------------------------------------------------
+# Step 5 - the realm's email theme, only when it has none.
+# ---------------------------------------------------------------------------
+ensure_email_theme() {
+    local current
+    current="$(trim "$(kc get "realms/${REALM}" --fields emailTheme --format csv --noquotes)")"
+    if [ -n "$current" ]; then
+        SUMMARY+=("$(printf '%-18s : %s (kept)' "email theme" "$current")")
+        return 0
+    fi
+    kc update "realms/${REALM}" -s emailTheme=optimce
+    log "realm email theme set to 'optimce'."
+    SUMMARY+=("$(printf '%-18s : optimce (set)' "email theme")")
+}
+
+# ---------------------------------------------------------------------------
 # Step 2 - one social login provider.
 #
 #   sync_idp <alias> <display name> <button order> <trust email> <extra config JSON members>
@@ -278,6 +395,8 @@ fi
 
 ensure_admin_api_scope
 ensure_display_name
+ensure_smtp
+ensure_email_theme
 
 MICROSOFT_TENANT="$(trim "${AUTH_IDP_MICROSOFT_TENANT_ID:-}")"
 [ -n "$MICROSOFT_TENANT" ] || MICROSOFT_TENANT="common"
@@ -301,7 +420,8 @@ sync_idp google "Google" 1 true '"passMaxAge": "false", "prompt": "select_accoun
 # Microsoft: accepts the forwarded prompt=login, so signing asks for the
 # Microsoft password again. `common` admits personal and work accounts and
 # verifies no address, so the email is NOT trusted: linking to an existing
-# account always goes through that account's password.
+# account always takes a proof: the link emailed to that address (step 4), or
+# that account's password when the realm has no SMTP server.
 sync_idp microsoft "Microsoft" 2 false "\"tenantId\": $(json_string "$MICROSOFT_TENANT")"
 # Facebook: no verified-email guarantee either, and no step-up support (it
 # knows neither prompt nor max_age).
