@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://optimce.be/contracts/export/files/crm/sharing-operations.schema.json",
   "title": "crm/sharing-operations.json item",
-  "description": "Community export: a sharing operation, its municipalities (NIS codes) and the keys it applied.",
+  "description": "Community export: a sharing operation, its municipalities (NIS codes) with their neighbourhoods, its territory details and the keys it applied.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -33,6 +33,49 @@
       "items": {
         "type": "integer"
       }
+    },
+    "districts": {
+      "description": "Since 1.1. Neighbourhoods named per covered municipality (CER and CEC operations); a municipality without any is absent.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nis_code",
+          "names"
+        ],
+        "properties": {
+          "nis_code": {
+            "type": "integer"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "proximity_basis": {
+      "description": "Since 1.1. Why a CER covers several municipalities: 1 same high-voltage substation, 2 installation across municipalities, 3 wind turbine within 9 km of an adjacent municipality. Null otherwise.",
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "building_address": {
+      "description": "Since 1.1. The building of a sharing within a building (type 1), when recorded.",
+      "$ref": "common.schema.json#/$defs/addressOrNull"
     },
     "keys": {
       "type": "array",

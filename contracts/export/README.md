@@ -1,4 +1,4 @@
-# Contrat d'export OptimCE — version 1.0
+# Contrat d'export OptimCE — version 1.1
 
 Ce dossier est la **source de vérité** du contrat qui relie le worker d'export
 (crm-backend) aux services qui produisent chacun leur partie de l'archive. Il
@@ -51,7 +51,7 @@ contracts/export/
 
 ## 2. Versionnage
 
-`schemaVersion` vaut `MAJEUR.MINEUR` (aujourd'hui `1.0`) dans chaque message, le
+`schemaVersion` vaut `MAJEUR.MINEUR` (aujourd'hui `1.1`) dans chaque message, le
 manifest et chaque fichier de données.
 
 - Un ajout compatible (champ optionnel, nouvelle valeur d'énumération côté
@@ -60,6 +60,11 @@ manifest et chaque fichier de données.
   répond `export.part.failed` avec `unsupported_schema`.
 - Les schémas sont stricts (`additionalProperties: false`) : un champ non
   déclaré est une erreur, pas une extension silencieuse.
+
+| Version | Changement |
+| --- | --- |
+| 1.0 | Première version |
+| 1.1 | `crm/sharing-operations.json` : `districts` (quartiers par commune), `proximity_basis` (motif d'une CER sur plusieurs communes), `building_address` (bâtiment d'un partage au sein d'un bâtiment), tous facultatifs |
 
 ## 3. NATS / JetStream
 
@@ -279,7 +284,7 @@ Services sans données, jamais interrogés : `document-generation`,
 | `meters.json` | compteurs de ses membres, historique `meter_data` limité aux périodes de ses membres | tous les compteurs, historique complet |
 | `consumptions/<EAN>/<AAAA>.csv` | consommations de ses compteurs, sur les périodes de ses membres | consommations de tous les compteurs |
 | `sharing-participations.json` | participations de ses membres (EAN, opération, période) | — |
-| `sharing-operations.json` | — | toutes les opérations, communes (codes INS), clés appliquées |
+| `sharing-operations.json` | — | toutes les opérations, communes (codes INS) et leurs quartiers, motif d'une CER sur plusieurs communes, adresse du bâtiment, clés appliquées |
 | `sharing-operation-consumptions/<opId>/<AAAA>.csv` | — | consommations par opération |
 | `allocation-shares.json` | **uniquement la part de ses membres**, dans la clé en vigueur au jour de l'export (`/me/allocation-shares`) | — |
 | `allocation-keys.json` | — | toutes les clés, itérations et consommateurs |

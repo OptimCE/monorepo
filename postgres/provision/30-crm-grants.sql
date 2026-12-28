@@ -85,6 +85,12 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO
 -- BIGSERIAL. INSERT on the table ALONE yields "permission denied for sequence
 -- audit_log_id_seq" on the first insert — a failure that appears only at
 -- runtime, never at deploy.
+--
+-- An entry that may be retried carries an idempotency_key and is inserted with
+-- ON CONFLICT (idempotency_key) ... DO NOTHING (2026-12-24). That reads the
+-- column, so it needs SELECT on it besides INSERT: the blanket SELECT above
+-- gives it. Were that SELECT ever narrowed, keep
+-- GRANT SELECT (idempotency_key) ON audit_log.
 GRANT INSERT ON audit_log TO
     allocation_key_svc,
     simulation_key_svc,
@@ -120,18 +126,11 @@ GRANT USAGE ON SEQUENCE notification_id_seq, outbound_message_id_seq TO
     administrative_document_svc,
     signature_svc;
 
--- allocation-key-generation is the only annexe that writes CRM DOMAIN rows: one
--- ORM cascade inserts allocation_key -> iteration -> consumer in a single flush
--- (shared/crm_repository.py:11, api/generation/mappers.py:85). Granting only
--- allocation_key fails at flush time on the children.
---
--- All three are GENERATED ALWAYS AS IDENTITY. An identity column's nextval is
--- evaluated internally with the sequence ACL check skipped, so INSERT on the
--- table is sufficient and NO sequence grant is needed. That is precisely why the
--- BIGSERIAL tables above DO need one: a SERIAL default is a plain
--- nextval('...') expression and goes through the normal ACL check.
--- postgres/verify/positive-writes.sh proves this rather than assuming it.
-GRANT INSERT ON allocation_key, iteration, consumer TO allocation_key_svc;
+-- allocation-key-generation wrote the keys it generated until 2026-12. They are now
+-- saved by crm-backend (POST /keys), which evaluates them as any other key, so no
+-- annexe writes a key any more. REVOKE, not just a missing GRANT: the privilege is
+-- already in the databases provisioned before. Idempotent.
+REVOKE INSERT ON allocation_key, iteration, consumer FROM allocation_key_svc;
 
 -- notification-dispatch owns the delivery loop and nothing else. It claims rows
 -- with SELECT ... FOR UPDATE SKIP LOCKED (infra/outbound_repository.py:84) — a
@@ -149,7 +148,8 @@ GRANT INSERT ON email_suppression TO notification_dispatch_svc;
 -- the core itself (docs/specs/espace-administratif.md, "Écriture des effets"):
 -- it opens an episode (INSERT) and moves its four EFFECT columns (UPDATE on
 -- those columns only). The identity of an episode — community, operation,
--- subject, dossier of origin — cannot be rewritten, nothing can be deleted, and
+-- subject, dossier of origin, number of the stay (episode_no, set by the INSERT
+-- only) — cannot be rewritten, nothing can be deleted, and
 -- the exclusion constraint on the table keeps an EAN in one operation per date
 -- whoever writes. GENERATED ALWAYS AS IDENTITY: no sequence grant. The effects
 -- port upserts with ON CONFLICT (...) DO UPDATE, which needs exactly these

@@ -63,7 +63,7 @@ d'infrastructure propre à ce dépôt :
 | `minio/` | Le stockage de l'export des données : cycle de vie du bucket et droits des comptes |
 | `nats/` | Configuration du serveur NATS |
 | `crm-frontend-config/` | Configuration d'exécution du frontend (générée) |
-| `reference/` | Données de référence partagées (p. ex. `regulators.json`) |
+| `reference/` | Données de référence partagées (`regulators.json`, `key-rules.json`) |
 | `scripts/` | Vérifications de bout en bout contre la stack de développement en cours d'exécution, p. ex. `verify-live-ingest.sh` pour Live Data et `verify-export-contract.sh` pour l'export des données, et `check-export-parity.sh`, qui compare les copies du kit d'export |
 
 ## Architecture

@@ -60,7 +60,7 @@ configuration that belongs to this repository:
 | `minio/` | The data export's storage: bucket lifecycle and the accounts' policies |
 | `nats/` | NATS server configuration |
 | `crm-frontend-config/` | Generated frontend runtime configuration |
-| `reference/` | Shared reference data (e.g. `regulators.json`) |
+| `reference/` | Shared reference data (`regulators.json`, `key-rules.json`) |
 | `scripts/` | End-to-end checks against the running dev stack, e.g. `verify-live-ingest.sh` for Live Data and `verify-export-contract.sh` for the data export, and `check-export-parity.sh`, which compares the copies of the export kit |
 
 ## Architecture

@@ -63,7 +63,7 @@ Infrastrukturkonfiguration dieses Repositories:
 | `minio/` | Der Speicher des Datenexports: Lebenszyklus des Buckets und Rechte der Konten |
 | `nats/` | Konfiguration des NATS-Servers |
 | `crm-frontend-config/` | Generierte Laufzeitkonfiguration des Frontends |
-| `reference/` | Gemeinsame Referenzdaten (z. B. `regulators.json`) |
+| `reference/` | Gemeinsame Referenzdaten (`regulators.json`, `key-rules.json`) |
 | `scripts/` | End-to-End-Prüfungen gegen den laufenden Entwicklungs-Stack, z. B. `verify-live-ingest.sh` für Live Data und `verify-export-contract.sh` für den Datenexport, sowie `check-export-parity.sh`, das die Kopien des Export-Kits vergleicht |
 
 ## Architektur

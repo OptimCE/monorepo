@@ -24,6 +24,15 @@ and this project adheres to
 
 ### Changed
 
+- `allocation-key-generation` no longer writes in the CRM's keys: crm-backend saves
+  the generated ones, and `postgres-init` withdraws the privilege.
+- `postgres/verify/`: `positive-writes.sh` has administrative-document write an audit
+  entry twice with one `idempotency_key` and get one row, and upsert its episode on the
+  four-column key of `regulatory_link_status` (`episode_no`, one row per stay);
+  `isolation.sh` adds `episode_no` to the columns it may not rewrite. The grants do
+  not change (`30-crm-grants.sql`: comments only). Needs crm-backend's
+  `2026-12-24_regulatory_episode_no.sql` and `2026-12-24_audit_log_idempotency_key.sql`
+  (optimce-migrator `optimce-crm` 27 and 28).
 - Keycloak 26.5.5 → **26.8.2** (`keycloak/Dockerfile`, digest-pinned): the
   first image whose JDK fixes CVE-2026-114938 ("Java4Shell"). The dev realm
   migrates in place at boot (rehearsed on a copy, then on dev: users,
@@ -35,6 +44,29 @@ and this project adheres to
   unit tests).
 
 ### Added
+
+- **Whether an allocation key is standard.** Creating, editing, viewing, simulating
+  and generating a key all say whether it is invalid, standard, non-standard or not
+  evaluated for the community's regulator, with every reason. crm-backend holds the
+  rules; their figures and the assumptions to confirm are in the new
+  `reference/key-rules.json`, mounted in the workers of `simulation-key` and
+  `allocation-key-generation` too. Only the CWaPE has rules: a community of another
+  regulator reads "not evaluated".
+
+- **A meter and its records can be dated in the past**, for a community that existed
+  before OptimCE: the start date of a record already begun can be corrected, and meters
+  the grid operator already authorises join an operation with nothing to notify. Deploy
+  order: `administrative-document` before or with `crm-backend`, then `crm-frontend`; no
+  SQL.
+
+- **A sharing operation's territory follows its type**: one commune and an
+  optional building address for a sharing within a building; one commune for a
+  CER unless a legal ground allows more (AGW of 17 March 2023, art. 24); any number
+  for a CEC; neighbourhoods per commune for CER and CEC. Deploy order: the
+  optimce-migrator CRM migration 23 BEFORE the crm-backend image. The data export
+  contract moves to 1.1 (three optional fields in `crm/sharing-operations.json`),
+  copied into crm-backend and the 7 Python annexes; `scripts/check-export-parity.sh`
+  passes.
 
 - **`keycloak-realm-sync`** (profile `realm-sync`, run by `docker-stack start`
   and by the new `docker-stack sync-realm`): applies to the running realm what

@@ -1066,6 +1066,9 @@ services:
       - STORAGE_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
       - STORAGE_SECRET_KEY=${MINIO_ROOT_PASSWORD:-minioadmin}
       - STORAGE_REGION=us-east-1
+      # What each regulator calls a standard key and how it is computed. The worker
+      # refuses to start without the file: the mount below is mandatory.
+      - KEY_RULES_CONFIG_PATH=/app/reference/key-rules.json
       - OMP_NUM_THREADS=1
       - OPENBLAS_NUM_THREADS=1
       - MKL_NUM_THREADS=1
@@ -1073,6 +1076,8 @@ services:
       # silent no-op: core/realtime/bus.py never raises and never blocks a write.
       - REALTIME_ENABLED=${REALTIME_ENABLED}
       - REALTIME_REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+    volumes:
+      - ./reference:/app/reference:ro
     networks:
       - backend
     depends_on:
@@ -1166,6 +1171,9 @@ services:
       - STORAGE_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
       - STORAGE_SECRET_KEY=${MINIO_ROOT_PASSWORD:-minioadmin}
       - STORAGE_REGION=us-east-1
+      # What each regulator calls a standard key and how it is computed. The worker
+      # refuses to start without the file: the mount below is mandatory.
+      - KEY_RULES_CONFIG_PATH=/app/reference/key-rules.json
       - OMP_NUM_THREADS=1
       - OPENBLAS_NUM_THREADS=1
       - MKL_NUM_THREADS=1
@@ -1173,6 +1181,8 @@ services:
       # silent no-op: core/realtime/bus.py never raises and never blocks a write.
       - REALTIME_ENABLED=${REALTIME_ENABLED}
       - REALTIME_REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+    volumes:
+      - ./reference:/app/reference:ro
     networks:
       - backend
     depends_on:

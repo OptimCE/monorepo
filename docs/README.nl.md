@@ -62,7 +62,7 @@ deze repository:
 | `minio/` | De opslag van de gegevensexport: levenscyclus van de bucket en rechten van de accounts |
 | `nats/` | Configuratie van de NATS-server |
 | `crm-frontend-config/` | Gegenereerde runtimeconfiguratie van de frontend |
-| `reference/` | Gedeelde referentiegegevens (bv. `regulators.json`) |
+| `reference/` | Gedeelde referentiegegevens (`regulators.json`, `key-rules.json`) |
 | `scripts/` | End-to-endcontroles tegen de draaiende ontwikkelstack, bv. `verify-live-ingest.sh` voor Live Data en `verify-export-contract.sh` voor de gegevensexport, en `check-export-parity.sh`, dat de kopieën van de exportkit vergelijkt |
 
 ## Architectuur
